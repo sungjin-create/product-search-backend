@@ -19,15 +19,10 @@ public class Prod {
     private Long id;
 
     private String productId;
-
     private String name;
-
     private String brand;
-
     private String productName;
-
     private String category;
-
     private LocalDateTime creatTime;
 
     public Prod(String productId, String name, String brand, String productName, String category, LocalDateTime createTime) {
