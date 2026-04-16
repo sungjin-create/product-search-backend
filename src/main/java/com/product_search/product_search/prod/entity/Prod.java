@@ -23,14 +23,14 @@ public class Prod {
     private String brand;
     private String productName;
     private String category;
-    private LocalDateTime creatTime;
+    private String description;
 
-    public Prod(String productId, String name, String brand, String productName, String category, LocalDateTime createTime) {
+    public Prod(String productId, String name, String brand, String productName, String category, String description) {
         this.productId = productId;
         this.name = name;
         this.brand = brand;
         this.productName = productName;
         this.category = category;
-        this.creatTime = createTime;
+        this.description = description;
     }
 }

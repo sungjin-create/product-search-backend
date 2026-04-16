@@ -1,28 +1,39 @@
 package com.product_search.product_search.elasticsearch.entity;
 
-import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.Document;
-
-import java.time.LocalDateTime;
+import org.springframework.data.elasticsearch.annotations.Field;
+import org.springframework.data.elasticsearch.annotations.FieldType;
+import org.springframework.data.elasticsearch.annotations.Setting;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(indexName = "prod")
+@Setting(settingPath = "/elasticsearch/prod-settings.json")
 public class ProdDocument {
 
     @Id
     private Long id;
+
+    @Field(type = FieldType.Keyword)
     private String productId;
+
+    @Field(type = FieldType.Text)
     private String name;
+
+    @Field(type = FieldType.Text)
     private String brand;
+
+    @Field(type = FieldType.Text)
     private String productName;
+
+    @Field(type = FieldType.Text)
     private String category;
-    private LocalDateTime createTime;
 
 }

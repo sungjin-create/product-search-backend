@@ -36,8 +36,15 @@ public class FakerDummyData {
             String productName = faker.lorem().characters(2, 5, true)  +
                     " " + faker.commerce().productName();
             String category = CATEGORIES.get(faker.random().nextInt(CATEGORIES.size()));
-            LocalDateTime createTime = LocalDateTime.now();
-            prodList.add(new Prod(productId, name, brand, productName, category, createTime));
+            String description = String.format(
+                    "%s의 %s 카테고리 상품인 %s입니다. %s %s",
+                    brand,
+                    category,
+                    productName,
+                    faker.lorem().sentence(2),
+                    faker.lorem().sentence(3)
+            );
+            prodList.add(new Prod(productId, name, brand, productName, category, description));
         }
 
         return prodList;

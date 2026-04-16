@@ -7,6 +7,9 @@ import com.product_search.product_search.prod.repository.ProdJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.data.elasticsearch.client.elc.NativeQuery;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.SearchHits;
 
 import java.util.List;
 
@@ -17,8 +20,9 @@ public class ElasticSearchService {
 
     private final ProdElasticsearchRepository prodElasticsearchRepository;
     private final ProdJdbcRepository prodJdbcRepository;
+    private final ElasticsearchOperations elasticsearchOperations;
 
-    private static final int BATCH_SIZE = 5000;
+    private static final int BATCH_SIZE = 50000;
 
     public void syncFromDb() {
         long total = prodJdbcRepository.count();
@@ -38,8 +42,7 @@ public class ElasticSearchService {
                             prod.getName(),
                             prod.getBrand(),
                             prod.getProductName(),
-                            prod.getCategory(),
-                            prod.getCreatTime()
+                            prod.getCategory()
                     ))
                     .toList();
 
@@ -54,6 +57,10 @@ public class ElasticSearchService {
     }
 
     public void search(String keyword) {
+        String normalizedKeyword = keyword == null ? null : keyword.trim();
+        if (normalizedKeyword == null || normalizedKeyword.isEmpty()) {
+            throw new IllegalArgumentException("keyword is required");
+        }
 
         int warmupCount = 100;
         int measureCount = 1000;
@@ -64,7 +71,7 @@ public class ElasticSearchService {
 
         // 워밍업
         for (int i = 0; i < warmupCount; i++) {
-            prodElasticsearchRepository.findByKeyword(keyword);
+            searchByKeyword(normalizedKeyword);
         }
 
         long totalNanos = 0;
@@ -78,7 +85,7 @@ public class ElasticSearchService {
         for (int i = 1; i <= measureCount; i++) {
             long start = System.nanoTime();
 
-            List<ProdDocument> prodList = prodElasticsearchRepository.findByKeyword(keyword);
+            List<ProdDocument> prodList = searchByKeyword(normalizedKeyword);
             searchTotal= prodList.size();
 
             long end = System.nanoTime();
@@ -112,5 +119,22 @@ public class ElasticSearchService {
         System.out.println("검색 갯수 = " + searchTotal + "개");
         System.out.println("==============================================");
 
+    }
+
+    private List<ProdDocument> searchByKeyword(String keyword) {
+        NativeQuery query = NativeQuery.builder()
+                .withQuery(q -> q.bool(b -> b
+                        .should(s -> s.match(m -> m.field("name").query(keyword).boost(3.0f)))
+                        .should(s -> s.match(m -> m.field("productName").query(keyword).boost(2.0f)))
+                        .should(s -> s.match(m -> m.field("brand").query(keyword).boost(2.0f)))
+                        .should(s -> s.match(m -> m.field("category").query(keyword)))
+                        .minimumShouldMatch("1")
+                ))
+                .build();
+
+        SearchHits<ProdDocument> hits = elasticsearchOperations.search(query, ProdDocument.class);
+        return hits.stream()
+                .map(hit -> hit.getContent())
+                .toList();
     }
 }

@@ -15,7 +15,7 @@ public class ProdJdbcRepository {
     private final JdbcTemplate jdbcTemplate;
 
     public void saveAll(List<Prod> prods) {
-        String sql = "INSERT INTO prod (product_id, name, brand, product_name, category, creat_time) " +
+        String sql = "INSERT INTO prod (product_id, name, brand, product_name, category, description) " +
                      "VALUES (?, ?, ?, ?, ?, ?)";
 
         jdbcTemplate.batchUpdate(sql, prods, 500, (ps, prod) -> {
@@ -24,7 +24,7 @@ public class ProdJdbcRepository {
             ps.setString(3, prod.getBrand());
             ps.setString(4, prod.getProductName());
             ps.setString(5, prod.getCategory());
-            ps.setTimestamp(6, Timestamp.valueOf(prod.getCreatTime()));
+            ps.setString(6, prod.getDescription());
         });
     }
 
