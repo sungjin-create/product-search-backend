@@ -36,9 +36,10 @@ public class DbProdSearchService{
 		long totalNanos = 0;
 		long batchTotalNanos = 0;
 		int searchTotal = 0;
+		double totalAvgMs = 0;
 
 		System.out.println("==============================================");
-		System.out.printf("%-12s %-20s %-20s%n", "구간", "100건 평균(ms)", "전체 평균(ms)");
+		System.out.printf("%-12s %-20s %n", "구간", "100건 평균(ms)");
 		System.out.println("==============================================");
 
 		for (int i = 1; i <= measureCount; i++) {
@@ -62,17 +63,19 @@ public class DbProdSearchService{
 
 			if (i % batchSize == 0) {
 				double batchAvgMs = batchTotalNanos / 1_000_000.0 / batchSize;
-				double totalAvgMs = totalNanos / 1_000_000.0 / i;
 
-				System.out.printf("%-12s %-20.3f %-20.3f%n",
+
+				System.out.printf("%-12s %-20.3f %n",
 						(i - batchSize + 1) + "~" + i,
-						batchAvgMs,
-						totalAvgMs);
+						batchAvgMs);
 
 				batchTotalNanos = 0;
 			}
+
 		}
+		totalAvgMs = totalNanos / 1_000_000.0 / measureCount;
 		System.out.println("----------------------------------------------");
+		System.out.printf("전체 평균 소요 시간 =  %-20.3f ms %n", totalAvgMs);
 		System.out.println("최소 소요 시간 = " + minTime + "ms");
 		System.out.println("최대 소요 시간 = " + maxTime + "ms");
 		System.out.println("검색 갯수 = " + searchTotal + "개");

@@ -44,6 +44,7 @@ public class ProdJdbcRepository {
                     prod.setBrand(rs.getString("brand"));
                     prod.setProductName(rs.getString("product_name"));
                     prod.setCategory(rs.getString("category"));
+                    prod.setDescription(rs.getString("description"));
                     return prod;
                 },
                 limit, offset
@@ -56,7 +57,8 @@ public class ProdJdbcRepository {
                 "name LIKE ? OR " +
                 "brand LIKE ? OR " +
                 "product_name LIKE ? OR " +
-                "category LIKE ?" +
+                "category LIKE ? OR " +
+                "description LIKE ? " +
                 ")";
 
         String pattern = "%" + keyword + "%";
@@ -67,11 +69,12 @@ public class ProdJdbcRepository {
                     prod.setId(rs.getLong("id"));
                     prod.setName(rs.getString("name"));
                     prod.setBrand(rs.getString("brand"));
-                    prod.setCategory(rs.getString("category"));
-                    prod.setProductName(rs.getString("product_name"));
+                    prod.setCategory(rs.getString("product_name"));
+                    prod.setProductName(rs.getString("category"));
+                    prod.setProductName(rs.getString("description"));
                     return prod;
                 },
-                pattern, pattern, pattern, pattern  // ?가 4개이므로 4번 전달
+                pattern, pattern, pattern, pattern, pattern  // ?가 4개이므로 4번 전달
         );
 
     }

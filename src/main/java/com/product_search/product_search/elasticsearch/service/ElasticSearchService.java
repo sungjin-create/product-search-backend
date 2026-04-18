@@ -42,7 +42,8 @@ public class ElasticSearchService {
                             prod.getName(),
                             prod.getBrand(),
                             prod.getProductName(),
-                            prod.getCategory()
+                            prod.getCategory(),
+                            prod.getDescription()
                     ))
                     .toList();
 
@@ -77,9 +78,10 @@ public class ElasticSearchService {
         long totalNanos = 0;
         long batchTotalNanos = 0;
         int searchTotal = 0;
+        double totalAvgMs = 0;
 
         System.out.println("==============================================");
-        System.out.printf("%-12s %-20s %-20s%n", "구간", "100건 평균(ms)", "전체 평균(ms)");
+        System.out.printf("%-12s %-20s %n", "구간", "100건 평균(ms)");
         System.out.println("==============================================");
 
         for (int i = 1; i <= measureCount; i++) {
@@ -103,17 +105,18 @@ public class ElasticSearchService {
 
             if (i % batchSize == 0) {
                 double batchAvgMs = batchTotalNanos / 1_000_000.0 / batchSize;
-                double totalAvgMs = totalNanos / 1_000_000.0 / i;
 
-                System.out.printf("%-12s %-20.3f %-20.3f%n",
+
+                System.out.printf("%-12s %-20.3f %n",
                         (i - batchSize + 1) + "~" + i,
-                        batchAvgMs,
-                        totalAvgMs);
+                        batchAvgMs);
 
                 batchTotalNanos = 0;
             }
         }
+        totalAvgMs = totalNanos / 1_000_000.0 / measureCount;
         System.out.println("----------------------------------------------");
+        System.out.printf("전체 평균 소요 시간 = %-20.3f ms %n",totalAvgMs);
         System.out.println("최소 소요 시간 = " + minTime + "ms");
         System.out.println("최대 소요 시간 = " + maxTime + "ms");
         System.out.println("검색 갯수 = " + searchTotal + "개");
@@ -124,10 +127,21 @@ public class ElasticSearchService {
     private List<ProdDocument> searchByKeyword(String keyword) {
         NativeQuery query = NativeQuery.builder()
                 .withQuery(q -> q.bool(b -> b
-                        .should(s -> s.match(m -> m.field("name").query(keyword).boost(3.0f)))
-                        .should(s -> s.match(m -> m.field("productName").query(keyword).boost(2.0f)))
-                        .should(s -> s.match(m -> m.field("brand").query(keyword).boost(2.0f)))
-                        .should(s -> s.match(m -> m.field("category").query(keyword)))
+                        .should(s -> s.match(m -> m.field("name")
+                                        .query(keyword)
+                                        .boost(3.0f).fuzziness("AUTO")))
+                        .should(s -> s.match(m -> m.field("productName")
+                                .query(keyword)
+                                .boost(2.0f)))
+                        .should(s -> s.match(m -> m.field("brand")
+                                .query(keyword)
+                                .boost(2.0f)))
+                        .should(s -> s.match(m -> m.field("category")
+                                .query(keyword)))
+                        .should(s -> s.match(m -> m.field("description")
+                                .query(keyword)
+                                .boost(2.0f)
+                                .fuzziness("AUTO")))
                         .minimumShouldMatch("1")
                 ))
                 .build();

@@ -24,16 +24,19 @@ public class ProdDocument {
     @Field(type = FieldType.Keyword)
     private String productId;
 
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Text, analyzer = "prod_text_analyzer")
     private String name;
 
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Text, analyzer = "prod_text_analyzer")
     private String brand;
 
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Text, analyzer = "prod_text_analyzer")
     private String productName;
 
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Text, analyzer = "prod_text_analyzer")
     private String category;
+
+    @Field(type = FieldType.Text, analyzer = "prod_text_analyzer")
+    private String description;
 
 }
