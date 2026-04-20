@@ -1,25 +1,21 @@
-package com.product_search.product_search.prod.service;
+package com.product_search.product_search.db.service;
 
+import com.product_search.product_search.db.repository.DBJdbcRepository;
 import com.product_search.product_search.prod.entity.Prod;
-import com.product_search.product_search.prod.repository.ProdJdbcRepository;
-import com.product_search.product_search.prod.util.FakerDummyData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
-public class DbProdSearchService{
+public class DBSearchService {
 
-	private final ProdJdbcRepository prodJdbcRepository;
-	private final FakerDummyData fakerDummyData;
+	private final DBJdbcRepository dbJdbcRepository;
 
-	public void saveDummyProd(int dummyCount){
-		prodJdbcRepository.saveAll(fakerDummyData.createDummyProd(dummyCount));
-	}
-
-	public void search(String keyword) {
+	//성능 측정
+	public void search(Function<String, List<Prod>> searchFn, String keyword) {
 
 		int warmupCount = 100;
 		int measureCount = 1000;
@@ -30,7 +26,7 @@ public class DbProdSearchService{
 
 		// 워밍업
 		for (int i = 0; i < warmupCount; i++) {
-			prodJdbcRepository.findByKeyword(keyword);
+			searchFn.apply(keyword);
 		}
 
 		long totalNanos = 0;
@@ -45,7 +41,7 @@ public class DbProdSearchService{
 		for (int i = 1; i <= measureCount; i++) {
 			long start = System.nanoTime();
 
-			List<Prod> prodList = prodJdbcRepository.findByKeyword(keyword);
+			List<Prod> prodList = searchFn.apply(keyword);
 			searchTotal= prodList.size();
 
 			long end = System.nanoTime();
@@ -81,5 +77,9 @@ public class DbProdSearchService{
 		System.out.println("검색 갯수 = " + searchTotal + "개");
 		System.out.println("==============================================");
 
+	}
+
+	public List<Prod> findByKeyword(String keyword) {
+		return dbJdbcRepository.findByKeyword(keyword);
 	}
 }

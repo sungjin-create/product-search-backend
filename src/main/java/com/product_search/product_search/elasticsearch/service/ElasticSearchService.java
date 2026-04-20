@@ -6,6 +6,7 @@ import com.product_search.product_search.prod.entity.Prod;
 import com.product_search.product_search.prod.repository.ProdJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -25,6 +26,9 @@ public class ElasticSearchService {
     private static final int BATCH_SIZE = 50000;
 
     public void syncFromDb() {
+
+        deleteIndex();
+
         long total = prodJdbcRepository.count();
         log.info("DB 전체 건수: {}건, 배치 크기: {}건", total, BATCH_SIZE);
 
@@ -58,10 +62,6 @@ public class ElasticSearchService {
     }
 
     public void search(String keyword) {
-        String normalizedKeyword = keyword == null ? null : keyword.trim();
-        if (normalizedKeyword == null || normalizedKeyword.isEmpty()) {
-            throw new IllegalArgumentException("keyword is required");
-        }
 
         int warmupCount = 100;
         int measureCount = 1000;
@@ -72,7 +72,7 @@ public class ElasticSearchService {
 
         // 워밍업
         for (int i = 0; i < warmupCount; i++) {
-            searchByKeyword(normalizedKeyword);
+            searchByKeyword(keyword);
         }
 
         long totalNanos = 0;
@@ -87,8 +87,7 @@ public class ElasticSearchService {
         for (int i = 1; i <= measureCount; i++) {
             long start = System.nanoTime();
 
-            List<ProdDocument> prodList = searchByKeyword(normalizedKeyword);
-            searchTotal= prodList.size();
+            List<ProdDocument> prodList = searchByKeyword(keyword);
 
             long end = System.nanoTime();
             long elapsedNanos = end - start;
@@ -102,6 +101,8 @@ public class ElasticSearchService {
 
             totalNanos += elapsedNanos;
             batchTotalNanos += elapsedNanos;
+            searchTotal = prodList.size();
+
 
             if (i % batchSize == 0) {
                 double batchAvgMs = batchTotalNanos / 1_000_000.0 / batchSize;
@@ -114,14 +115,14 @@ public class ElasticSearchService {
                 batchTotalNanos = 0;
             }
         }
+
         totalAvgMs = totalNanos / 1_000_000.0 / measureCount;
         System.out.println("----------------------------------------------");
         System.out.printf("전체 평균 소요 시간 = %-20.3f ms %n",totalAvgMs);
         System.out.println("최소 소요 시간 = " + minTime + "ms");
         System.out.println("최대 소요 시간 = " + maxTime + "ms");
-        System.out.println("검색 갯수 = " + searchTotal + "개");
+        System.out.println("최종 검색 갯수 = " + searchTotal + "개");
         System.out.println("==============================================");
-
     }
 
     private List<ProdDocument> searchByKeyword(String keyword) {
@@ -150,5 +151,13 @@ public class ElasticSearchService {
         return hits.stream()
                 .map(hit -> hit.getContent())
                 .toList();
+    }
+
+    private void deleteIndex(){
+        IndexOperations indexOps = elasticsearchOperations.indexOps(ProdDocument.class);
+        if (indexOps.exists()) {
+            indexOps.delete();
+            indexOps.createWithMapping();
+        }
     }
 }

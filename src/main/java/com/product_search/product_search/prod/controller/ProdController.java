@@ -1,6 +1,6 @@
 package com.product_search.product_search.prod.controller;
 
-import com.product_search.product_search.prod.service.DbProdSearchService;
+import com.product_search.product_search.prod.service.ProdService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,17 +10,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/db")
 public class ProdController {
 
-    private final DbProdSearchService dbProdSearchService;
+    private final ProdService prodService;
 
-    @GetMapping("/search")
-    public ResponseEntity searchDBProducts(@RequestParam(required = false) String keyword) {
-        dbProdSearchService.search(keyword);
-        return ResponseEntity.ok("success");
-    }
-
+    //더미데이터 생성
     @PostMapping("/dummy")
     public ResponseEntity saveDummyProd(@RequestParam int count){
-        dbProdSearchService.saveDummyProd(count);
+        prodService.saveDummyProd(count);
         return ResponseEntity.ok("success");
     }
 
